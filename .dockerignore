@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.gitignore
+.env
+.env.*
+*.log
+Dockerfile
+Jenkinsfile
+README.md
+Project-README.md
+scripts
