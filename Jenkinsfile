@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME   = 'YOUR_DOCKERHUB_USERNAME/kanban-dashboard'
+        IMAGE_NAME   = 'pandisp/kanban-dashboard'
         IMAGE_TAG    = "${env.BUILD_NUMBER}"
         CONTAINER    = 'kanban-app'
         APP_PORT     = '3000'          // host port -> container 8080
