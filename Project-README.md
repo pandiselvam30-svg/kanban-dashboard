@@ -84,3 +84,5 @@ would make it fully seamless.)
 - [ ] Webhook delivery 200 + auto-triggered build
 - [ ] `docker ps`, `docker logs kanban-app`, health status
 - [ ] Browser showing the app on the EC2 public IP
+
+Webhook test
