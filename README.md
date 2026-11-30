@@ -1,73 +1,190 @@
-# React + TypeScript + Vite
+# Kanban Task Manager: CI/CD with Docker, Jenkins and AWS EC2
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Guvi Project 02: Deploy Your Code on a Docker Container using Jenkins on AWS.
 
-Currently, two official plugins are available:
+A React + TypeScript + Vite Kanban task manager, packaged as a Docker image and deployed
+to an AWS EC2 server automatically by a Jenkins pipeline whenever code is pushed to GitHub.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Item | Value |
+|---|---|
+| Source repo | https://github.com/pandiselvam30-svg/kanban-dashboard |
+| Docker Hub image | https://hub.docker.com/r/pandisp/kanban-dashboard |
+| Live URL (during testing) | http://13.204.84.80:3000 |
+| Jenkins (during testing) | http://13.204.84.80:8080 |
+| Region / server | AWS ap-south-1 (Mumbai), Ubuntu Server 24.04 LTS, t3.small, 20 GiB gp3 |
 
-## React Compiler
+> The EC2 server was shut down after testing to avoid AWS charges, so the URLs above are
+> not live now. All evidence is in the screenshots section. The setup can be recreated by
+> following this document.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 1. Architecture
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```
+Developer --git push--> GitHub --webhook--> Jenkins (EC2)
+                                              |
+                         1. Checkout          |
+                         2. docker build -----+
+                         3. push to Docker Hub|
+                         4. start new container beside the old one
+                         5. health check
+                         6. switch traffic to the new container
+                                              v
+                                  App on EC2 port 3000
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## 2. The application
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- React 18 + TypeScript + Vite + Tailwind. Drag-and-drop Kanban board.
+- No backend and no environment variables; tasks are stored in the browser (localStorage).
+- Build: `npm ci && npm run build` produces static files in `dist/`.
+- Dev server: `npm run dev` on port 5173.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Run locally:
+```bash
+npm ci
+npm run dev        # http://localhost:5173
 ```
+
+## 3. Docker
+
+Files: `Dockerfile`, `nginx.conf`, `.dockerignore`.
+
+- **Multi-stage build.** Stage 1 (`node:22-alpine`) installs dependencies and builds the app.
+  Stage 2 (`nginxinc/nginx-unprivileged:1.27-alpine`) contains only the built files, so the
+  final image has no Node.js, source code or `node_modules`.
+- **Non-root.** The container runs as the `nginx` user and listens on port 8080 (inside the container).
+- **Health check.** `HEALTHCHECK` calls `/healthz`, which nginx answers with `ok`.
+- **SPA routing.** `try_files ... /index.html` in `nginx.conf` for single-page-app routes.
+- **`.dockerignore`** keeps `node_modules`, `.git`, `dist`, env files and logs out of the build
+  context.
+
+Manual commands (what the pipeline automates):
+```bash
+docker build -t pandisp/kanban-dashboard:local .
+docker run -d --name kanban-app --memory=256m --cpus=0.5 -p 3000:8080 pandisp/kanban-dashboard:local
+curl http://localhost:3000/healthz      # ok
+```
+
+## 4. AWS EC2 setup
+
+- Ubuntu Server 24.04 LTS, `t3.small`, 20 GiB gp3, default VPC with auto-assigned public IP.
+- Key pair `kanban-key` (RSA, .pem) for SSH.
+- Security group `kanban-sg`, inbound rules:
+
+| Port | Source | Purpose |
+|---|---|---|
+| 22 | My IP | SSH |
+| 8080 | 0.0.0.0/0 | Jenkins UI and GitHub webhook |
+| 3000 | 0.0.0.0/0 | The application |
+
+Software installed on the server:
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y docker.io openjdk-21-jre fontconfig curl wget git
+sudo systemctl enable --now docker
+# Jenkins LTS installed from the official .deb package
+wget https://get.jenkins.io/debian-stable/jenkins_2.568.2_all.deb
+sudo apt install -y ./jenkins_2.568.2_all.deb
+sudo usermod -aG docker jenkins      # lets Jenkins run docker commands
+sudo systemctl enable --now jenkins
+```
+
+## 5. Jenkins configuration
+
+- Plugins: Git, GitHub, Pipeline, Credentials Binding, Docker Pipeline.
+- Credential `dockerhub-creds` (Username with password): Docker Hub username `pandisp` and a
+  Docker Hub **access token** (not the account password). The token is stored in Jenkins and
+  never appears in the repository or in the logs.
+- Job `kanban-dashboard-pipeline`: Pipeline script from SCM, Git repo above, branch `*/main`,
+  script path `Jenkinsfile`, trigger "GitHub hook trigger for GITScm polling".
+
+## 6. The pipeline (`Jenkinsfile`)
+
+| Stage | What it does |
+|---|---|
+| Checkout | Pulls the code from GitHub and records the short commit id |
+| Docker Build & Tag | Builds the image, tagged with the Jenkins build number and the git commit id |
+| Registry Login & Push | Logs in to Docker Hub with the stored credential and pushes both tags |
+| Deploy (blue-green) | Starts the new container (`kanban-app-new`) on port 3001 next to the running one |
+| Health Check | Waits until Docker reports the new container `healthy`, then requests the page |
+| Switch Traffic | Only if healthy: removes the old container and starts the new image on port 3000 |
+| Post actions | On failure removes the failed container (and restores the previous image if the old container is gone); prunes dangling images |
+
+Resource limits on the running container: `--memory=256m --cpus=0.5`. The app is static files
+served by nginx, so this is plenty and leaves the rest of the 2 GiB server for Jenkins.
+`--restart unless-stopped` brings the container back after a server reboot.
+
+### Zero-downtime approach
+
+The new version is started and verified **before** the running version is touched. If the new
+version fails its health check, traffic never moves to it. When the check passes, the old
+container is replaced; there is a brief moment (a few seconds) while the container is swapped on
+the final port, so this is minimal downtime, not a perfect zero-downtime release. A reverse proxy
+in front of the containers would remove that gap.
+
+### Webhook
+
+GitHub repo, Settings, Webhooks: payload URL `http://13.204.84.80:8080/github-webhook/`,
+content type `application/json`, event: push. A push to `main` now starts a build with no
+manual click (log says "Started by GitHub push").
+
+## 7. Build history and results
+
+| Build | Result | What happened |
+|---|---|---|
+| #1 | Failed | `tsc: Permission denied` during `npm run build` inside Docker (see Troubleshooting) |
+| #2 | Success | After the fix, full pipeline ran and the app deployed on port 3000 |
+| #3 | Success | Started automatically by the GitHub webhook |
+| #4 | Success | Failure test with a health-check path that still returned 200 (see Lessons) |
+| #5 | Failed | Deliberately broken health check (wrong port). Failed at the Health Check stage; Switch Traffic was skipped, so the running version stayed in place |
+| #6 | Success | Fixed by reverting the bad commit; a new healthy container replaced the old one |
+
+## 8. Troubleshooting and lessons learned
+
+1. **Build #1: `tsc: Permission denied`.** The Docker build context was about 198 MB because
+   `node_modules` had been committed to GitHub and there was no `.dockerignore` in the repo.
+   Windows-built files in `node_modules` lost their execute permission on Linux, so `tsc` could not
+   run. Fix: added `.dockerignore` and `.gitignore`, removed `node_modules` from Git
+   (`git rm -r --cached node_modules`), cleaned the Jenkins workspace and rebuilt.
+2. **Jenkins install.** The Jenkins apt repository key had expired, so Jenkins was installed from
+   the official `.deb` package instead.
+3. **Wrong AMI.** The first EC2 launch failed because a SQL Server image was selected by mistake;
+   Ubuntu Server 24.04 LTS was chosen instead.
+4. **Failure test (#4).** Changing the health-check path to `/broken` did not fail the build,
+   because the nginx single-page-app fallback returns the home page (HTTP 200) for every path.
+   Using a wrong port (`9999`) produced a real failure in #5.
+5. **Rollback behaviour.** In build #5 the old container was never removed because the health
+   check failed before the switch stage, so protection came from the blue-green order. The
+   explicit rollback code in the `post` section is a second safety net for failures after the
+   old container has already been removed.
+
+## 9. Security notes
+
+- Container runs as a non-root user; no secrets in the image or repo.
+- Docker Hub token kept only in Jenkins credentials; deleted after the project.
+- SSH (22) restricted to my IP. Ports 8080 and 3000 are open to the internet because GitHub
+  webhooks and public access need them; Jenkins is protected by a login.
+- Known limitation: Jenkins runs over plain HTTP in this demo. A production setup would put
+  HTTPS and a reverse proxy in front.
+- `npm audit` reports vulnerabilities in the app's third-party libraries (for example the
+  deprecated `react-beautiful-dnd`); these were left unchanged because the project's scope is
+  the deployment pipeline.
+
+## 10. Cleanup (cost control)
+
+After the evidence was collected, the EC2 instance was **terminated**, the Docker Hub access
+token was deleted, and a billing budget alert was kept for a few days.
+
+## 11. Screenshots
+
+1. App running locally (`localhost:5173`)
+2. Docker build and container output / `docker inspect` showing the `nginx` user
+3. EC2 instance and `kanban-sg` security group rules
+4. Jenkins dashboard, plugin list, credentials list, job configuration
+5. Build #1 failure log (`tsc: Permission denied`)
+6. Successful build Stage View (#2 and #6) and the end of the console log
+7. GitHub webhook delivery with a green tick, and a build "Started by GitHub push"
+8. Build #5 Stage View with the failed Health Check stage and skipped Switch Traffic
+9. `docker ps`, `docker images`, `docker inspect`, `docker stats` on the server
+10. Docker Hub tags page and the app running at `http://13.204.84.80:3000`
+
