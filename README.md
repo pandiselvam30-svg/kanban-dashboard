@@ -178,13 +178,49 @@ token was deleted, and a billing budget alert was kept for a few days.
 ## 11. Screenshots
 
 1. App running locally (`localhost:5173`)
+   <img width="2995" height="1746" alt="image" src="https://github.com/user-attachments/assets/4869f8a5-0f43-423e-aed9-551c8dd7cb49" />
+
 2. Docker build and container output / `docker inspect` showing the `nginx` user
+   <img width="2328" height="1218" alt="image" src="https://github.com/user-attachments/assets/5ccb4fa8-5c05-4e58-8917-fdbfb23de2b1" />
+
 3. EC2 instance and `kanban-sg` security group rules
+   <img width="2392" height="1128" alt="image" src="https://github.com/user-attachments/assets/3d72c21a-9f36-43dd-94b7-d82120cfd616" />
+   <img width="1867" height="901" alt="image" src="https://github.com/user-attachments/assets/8d9e4be5-2f3f-42d6-b1ef-69bb491e5512" />
+
+
 4. Jenkins dashboard, plugin list, credentials list, job configuration
+   <img width="2391" height="1226" alt="image" src="https://github.com/user-attachments/assets/860f2000-deb2-4096-b99e-bfb1a1de15e0" />
+   <img width="2367" height="999" alt="image" src="https://github.com/user-attachments/assets/04786f60-fc0c-47fc-b8d0-7aa40b5eddd4" />
+   <img width="2380" height="1250" alt="image" src="https://github.com/user-attachments/assets/a63b7697-5d94-4491-b0f0-6cc583ead403" />
+   <img width="2392" height="1167" alt="image" src="https://github.com/user-attachments/assets/451cc389-38e9-49e3-acc9-ecf57180bb72" />
+
+
 5. Build #1 failure log (`tsc: Permission denied`)
+   <img width="1323" height="598" alt="image" src="https://github.com/user-attachments/assets/ebe8ad01-2a62-4abc-8631-cae9fe59407c" />
+
 6. Successful build Stage View (#2 and #6) and the end of the console log
+   <img width="1915" height="762" alt="image" src="https://github.com/user-attachments/assets/76838948-1a95-4523-8014-ce0758c327f8" />
+   <img width="1572" height="896" alt="image" src="https://github.com/user-attachments/assets/22a622b9-6c83-4973-af74-b31992b24762" />
+   <img width="1917" height="957" alt="image" src="https://github.com/user-attachments/assets/2e72aed9-ad69-4300-9226-7a2a5cf30ec3" />
+   
 7. GitHub webhook delivery with a green tick, and a build "Started by GitHub push"
+ <img width="2365" height="1221" alt="image" src="https://github.com/user-attachments/assets/9988ae6a-6948-4a11-8ce3-192d1a812a7b" />
+ <img width="2345" height="1057" alt="image" src="https://github.com/user-attachments/assets/f0ee3440-7fd4-48f7-808d-cc69276456e6" />
+
 8. Build #5 Stage View with the failed Health Check stage and skipped Switch Traffic
+   <img width="2372" height="1294" alt="image" src="https://github.com/user-attachments/assets/7c4a59e6-d897-42d7-a664-89a59899ef65" />
+   <img width="2352" height="1191" alt="image" src="https://github.com/user-attachments/assets/b34d7769-1e63-426f-9dc8-b2b35b9c7cda" />
+
 9. `docker ps`, `docker images`, `docker inspect`, `docker stats` on the server
+    <img width="2352" height="400" alt="image" src="https://github.com/user-attachments/assets/0c5ae7d9-8888-45a1-bbcf-a8aa625a35d7" />
+
+    
 10. Docker Hub tags page and the app running at `http://13.204.84.80:3000`
+    <img width="2340" height="1191" alt="image" src="https://github.com/user-attachments/assets/9df2b1ce-e2c8-4279-871b-67906b0f9002" />
+    <img width="2346" height="1069" alt="image" src="https://github.com/user-attachments/assets/b59bbfe4-2c51-45b1-ae22-44835ac49f58" />
+    <img width="2364" height="1247" alt="image" src="https://github.com/user-attachments/assets/e4c305d3-0d5c-4f0b-a9f7-a2a9d900115d" />
+
+
+
+    
 
